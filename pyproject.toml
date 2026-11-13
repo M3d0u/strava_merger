@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "emoji>=2.16.0",
     "gpxpy>=1.6.2",
     "lxml>=6.1.1",
     "pandas>=3.0.4",

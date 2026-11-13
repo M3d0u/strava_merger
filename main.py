@@ -220,7 +220,7 @@ if not activities:
 
 # Detect automated workflow opportunities
 commute_pairs = StravaActivity.detect_commutes(activities)
-weight_info = StravaActivity.detect_WeightTraining(activities)
+weight_info = service.get_weight_training_suggestions(activities)
 general_activities = StravaActivity.detect_GeneralActivities(activities)
 
 

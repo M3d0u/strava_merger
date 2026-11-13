@@ -59,10 +59,10 @@ class StravaAPIClient:
         res = requests.get(url, headers=_self._build_header(), params=params)
         return res.json() if res.status_code == 200 else {}
 
-    def fetch_activities(self, limit: int = 12) -> Any:
+    def fetch_activities(self, limit: int = 12, page: int = 1) -> Any:
         """Retrieve recent activities"""
         res = requests.get(
-            f"{STRAVA_URL}/{STRAVA_SUFFIX_ATHLETE}/activities?per_page={limit}",
+            f"{STRAVA_URL}/{STRAVA_SUFFIX_ATHLETE}/activities?per_page={limit}&page={page}",
             headers=self._build_header(),
         )
         return res.json() if res.status_code == 200 else []

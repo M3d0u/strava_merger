@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from heapq import nlargest
 from typing import Any
 
+import emoji
 import gpxpy
 import gpxpy.gpx
 import requests
@@ -260,6 +262,12 @@ class StravaActivity(BaseModel):
         return daily_groups if daily_groups else None
 
     @staticmethod
+    def has_emoji_prefix(name: str) -> bool:
+        """Whether the activity has already been named with an emoji prefix."""
+        matches = emoji.emoji_list(name.lstrip())
+        return bool(matches and matches[0]["match_start"] == 0)
+
+    @staticmethod
     def detect_WeightTraining(activities: list[StravaActivity]) -> list[tuple[StravaActivity, str]]:
         """Detect unnamed or default weight training sessions.
 
@@ -280,11 +288,13 @@ class StravaActivity(BaseModel):
         most_recent = recent_weight_acts[0]
         name = most_recent.name
 
-        if "🏋️‍♀️" in name or "Push" in name or "Pull" in name:
+        if StravaActivity.has_emoji_prefix(name):
             return []
 
-        has_prev_pull = len(recent_weight_acts) > 1 and "Pull" in recent_weight_acts[1].name
-        new_name = "🏋️‍♀️ Push" if has_prev_pull else "🏋️‍♀️ Pull"
+        previous_workouts = re.findall(r"\b(push|pull)\b", recent_weight_acts[1].name, flags=re.IGNORECASE)
+        if len(set(workout.lower() for workout in previous_workouts)) != 1:
+            return []
+        new_name = "🏋️‍♀️ Push" if previous_workouts[0].lower() == "pull" else "🏋️‍♀️ Pull"
 
         return [(most_recent, new_name)]
 

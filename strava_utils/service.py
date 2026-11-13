@@ -58,6 +58,31 @@ class StravaService:
 
         return bikes, shoes
 
+    def get_weight_training_suggestions(self, activities: list[StravaActivity]) -> list[tuple[StravaActivity, str]]:
+        """Find the previous weight session, including beyond the displayed activities."""
+        weight_activities = [activity for activity in activities if activity.activity_type == "WeightTraining"]
+        if not weight_activities:
+            return []
+        latest = max(weight_activities, key=lambda activity: activity.raw.get("start_date", ""))
+        if StravaActivity.has_emoji_prefix(latest.name):
+            return []
+
+        page = 2
+        while len(weight_activities) < 2:
+            raw_activities = self.client.fetch_activities(limit=len(activities), page=page)
+            if not raw_activities:
+                break
+            older_activities = [StravaActivity.from_api(payload) for payload in raw_activities]
+            known_ids = {activity.id for activity in weight_activities}
+            weight_activities.extend(
+                activity for activity in older_activities if activity.activity_type == "WeightTraining" and activity.id not in known_ids
+            )
+            if len(raw_activities) < len(activities):
+                break
+            page += 1
+
+        return StravaActivity.detect_WeightTraining(weight_activities)
+
     def get_delete_url(self, activity: StravaActivity) -> str:
         """Get the direct link to delete an activity on Strava.
 
