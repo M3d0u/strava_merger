@@ -282,7 +282,7 @@ class StravaActivity(BaseModel):
             2, (act for act in activities if act.activity_type == "WeightTraining"), key=lambda act: act.raw.get(STRAVA_FIELD_START_DATE, "")
         )
 
-        if not recent_weight_acts or len(recent_weight_acts) < 2:
+        if len(recent_weight_acts) < 2:
             return []
 
         most_recent = recent_weight_acts[0]
