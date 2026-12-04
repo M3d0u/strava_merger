@@ -291,10 +291,10 @@ class StravaActivity(BaseModel):
         if StravaActivity.has_emoji_prefix(name):
             return []
 
-        previous_workouts = re.findall(r"\b(push|pull)\b", recent_weight_acts[1].name, flags=re.IGNORECASE)
-        if len(set(workout.lower() for workout in previous_workouts)) != 1:
+        previous_workouts = re.findall(r"\bupper\s+([ab])\b", recent_weight_acts[1].name, flags=re.IGNORECASE)
+        if len(set(workout.upper() for workout in previous_workouts)) != 1:
             return []
-        new_name = "🏋️‍♀️ Push" if previous_workouts[0].lower() == "pull" else "🏋️‍♀️ Pull"
+        new_name = "🏋️‍♀️ Upper B" if previous_workouts[0].upper() == "A" else "🏋️‍♀️ Upper A"
 
         return [(most_recent, new_name)]
 
