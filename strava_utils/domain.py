@@ -202,12 +202,12 @@ class StravaActivity(BaseModel):
                 point = gpxpy.gpx.GPXTrackPoint(
                     latitude=latlng[i][0],
                     longitude=latlng[i][1],
-                    elevation=altitudes[i],
+                    elevation=altitudes[i] if i < len(altitudes) else None,
                     time=point_time,
                 )
 
                 # Use standard xml.etree.ElementTree instead of lxml
-                heartrate_value = hr[i]
+                heartrate_value = hr[i] if i < len(hr) else None
                 if heartrate_value is not None:
                     ns_url = "http://www.garmin.com/xmlschemas/TrackPointExtension/v1"
                     ext_element = ET.Element(f"{{{ns_url}}}TrackPointExtension")
@@ -247,7 +247,7 @@ class StravaActivity(BaseModel):
                 continue
 
             # Parse local date string
-            local_date_str = str(act.raw.get(STRAVA_FIELD_START_DATE_LOCAL, ""))
+            local_date_str = str(act.raw.get(STRAVA_FIELD_START_DATE_LOCAL) or act.raw[STRAVA_FIELD_START_DATE])
             local_dt = datetime.fromisoformat(local_date_str.replace("Z", ""))
             date_str = local_dt.date().isoformat()
 
@@ -480,7 +480,7 @@ class StravaActivity(BaseModel):
 
             # Check if name already starts with an emoji to prevent duplicate renaming suggestions
             first_char = act.name[0] if act.name else ""
-            if ord(first_char) > 10000:
+            if first_char and ord(first_char) > 10000:
                 continue
 
             emoji = cls._get_activity_emoji(act.activity_type)

@@ -102,7 +102,8 @@ class StravaService:
             new_name (str): The new name for the activity.
             description (str, optional): An optional description for the activity.
         """
-        self.client.rename_activity(activity_id, new_name, description=description)
+        if not self.client.rename_activity(activity_id, new_name, description=description):
+            raise ValueError("Strava a refusé la modification.")
 
     def _format_error(self, response_dict: dict[str, Any] | None) -> str:
         """Extract and format error messages from Strava API responses.

@@ -1,10 +1,12 @@
 """Strava api wrapper"""
 
+from threading import Lock
+from time import time
 from typing import Any, cast
 
 import requests
-import streamlit as st
 
+from strava_utils.config import setting
 from strava_utils.constants import (
     STRAVA_FIELD_ACTIVITY_TYPE,
     STRAVA_FIELD_DESCRIPTION,
@@ -20,57 +22,64 @@ from strava_utils.constants import (
 
 class StravaAPIClient:
     def __init__(self) -> None:
-        self.client_id: str = st.secrets["STRAVA_CLIENT_ID"]
-        self.client_secret: str = st.secrets["STRAVA_CLIENT_SECRET"]
-        self.refresh_token: str = st.secrets["STRAVA_REFRESH_TOKEN"]
-        self._access_token: str | None = None
+        self.client_id = setting("STRAVA_CLIENT_ID")
+        self.client_secret = setting("STRAVA_CLIENT_SECRET")
+        self.refresh_token = setting("STRAVA_REFRESH_TOKEN")
+        self._access_token = ""
+        self._expires = 0
+        self._lock = Lock()
 
     @property
     def access_token(self) -> str:
-        """Récupère ou rafraîchit le token d'accès via le cache Streamlit."""
-        if not self._access_token:
-            self._access_token = self._refresh_access_token()
-        return cast(str, self._access_token)
+        with self._lock:
+            if time() >= self._expires:
+                payload = {
+                    "client_id": self.client_id,
+                    "client_secret": self.client_secret,
+                    "refresh_token": self.refresh_token,
+                    "grant_type": "refresh_token",
+                }
+                res = requests.post(f"{STRAVA_URL}/oauth/token", data=payload, timeout=15)
+                res.raise_for_status()
+                tokens = res.json()
+                self._access_token = tokens["access_token"]
+                self.refresh_token = tokens.get("refresh_token", self.refresh_token)
+                self._expires = int(tokens["expires_at"]) - 60
+            return self._access_token
 
-    def _build_header(self):
-        """Build header for API requests"""
+    def _build_header(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.access_token}"}
 
-    @st.cache_data(ttl=3000)  # type: ignore[misc]
-    def _refresh_access_token(_self) -> str | None:  # _self évite que Streamlit ne cache l'instance
-        """Rotate token OAuth"""
-        payload = {
-            "client_id": _self.client_id,
-            "client_secret": _self.client_secret,
-            "refresh_token": _self.refresh_token,
-            "grant_type": "refresh_token",
-        }
-        res = requests.post(f"{STRAVA_URL}/oauth/token", data=payload)
-        if res.status_code == 200:
-            token: str = res.json()["access_token"]
-            return token
-        return None
+    def fetch_activity(self, activity_id: int) -> dict[str, Any]:
+        url = f"{STRAVA_URL}/{STRAVA_SUFFIX_ACTIVITY}/{activity_id}"
+        res = requests.get(url, headers=self._build_header(), timeout=15)
+        res.raise_for_status()
+        return cast(dict[str, Any], res.json())
 
-    @st.cache_data(ttl=600)  # type: ignore[misc]
-    def fetch_streams(_self, activity_id: int) -> Any:
+    def fetch_streams(self, activity_id: int) -> Any:
         """Retrieve activity streams"""
         url = f"{STRAVA_URL}/{STRAVA_SUFFIX_ACTIVITY}/{activity_id}/streams"
         params = {"keys": "latlng,time,altitude,heartrate", "key_by_type": "true"}
-        res = requests.get(url, headers=_self._build_header(), params=params)
-        return res.json() if res.status_code == 200 else {}
+        res = requests.get(url, timeout=20, headers=self._build_header(), params=params)
+        res.raise_for_status()
+        return res.json()
 
-    def fetch_activities(self, limit: int = 12, page: int = 1) -> Any:
+    def fetch_activities(self, limit: int = 12, page: int = 1, *, after: int | None = None, before: int | None = None) -> Any:
         """Retrieve recent activities"""
         res = requests.get(
-            f"{STRAVA_URL}/{STRAVA_SUFFIX_ATHLETE}/activities?per_page={limit}&page={page}",
+            f"{STRAVA_URL}/{STRAVA_SUFFIX_ATHLETE}/activities",
+            params={"per_page": limit, "page": page, "after": after, "before": before},
+            timeout=20,
             headers=self._build_header(),
         )
-        return res.json() if res.status_code == 200 else []
+        res.raise_for_status()
+        return res.json()
 
     def fetch_athlete(self) -> dict[str, Any]:
         """Retrieve the complete athlete profile (including bikes and shoes)."""
-        res = requests.get(f"{STRAVA_URL}/{STRAVA_SUFFIX_ATHLETE}", headers=self._build_header())
-        return res.json() if res.status_code == 200 else {}
+        res = requests.get(f"{STRAVA_URL}/{STRAVA_SUFFIX_ATHLETE}", timeout=20, headers=self._build_header())
+        res.raise_for_status()
+        return res.json()
 
     def upload_gpx(
         self,
@@ -87,7 +96,7 @@ class StravaAPIClient:
         if sport_type is not None:
             data[STRAVA_FIELD_SPORT_TYPE] = sport_type
             data[STRAVA_FIELD_ACTIVITY_TYPE] = sport_type.lower()
-        res = requests.post(f"{STRAVA_URL}/{STRAVA_SUFFIX_UPLOAD}", headers=self._build_header(), data=data, files=files)
+        res = requests.post(f"{STRAVA_URL}/{STRAVA_SUFFIX_UPLOAD}", timeout=20, headers=self._build_header(), data=data, files=files)
         try:
             return cast(dict[str, Any], res.json())
         except Exception:
@@ -102,13 +111,13 @@ class StravaAPIClient:
         data: dict[str, Any] = {STRAVA_FIELD_NAME: new_name}
         if description is not None:
             data[STRAVA_FIELD_DESCRIPTION] = description
-        res = requests.put(f"{STRAVA_URL}/{STRAVA_SUFFIX_ACTIVITY}/{activity_id}", headers=self._build_header(), data=data)
+        res = requests.put(f"{STRAVA_URL}/{STRAVA_SUFFIX_ACTIVITY}/{activity_id}", timeout=20, headers=self._build_header(), data=data)
         return res.json() if res.status_code in [200, 201] else None
 
     def check_upload_status(self, upload_id: int) -> dict[str, Any] | None:
         """Check the background processing status of an uploaded activity."""
         url = f"{STRAVA_URL}/{STRAVA_SUFFIX_UPLOAD}/{upload_id}"
-        res = requests.get(url, headers=self._build_header())
+        res = requests.get(url, timeout=20, headers=self._build_header())
         try:
             return cast(dict[str, Any], res.json())
         except Exception:
@@ -119,5 +128,5 @@ class StravaAPIClient:
         data: dict[str, Any] = {STRAVA_FIELD_HIDE_FROM_HOME: "true"}
         if sport_type is not None:
             data[STRAVA_FIELD_SPORT_TYPE] = sport_type
-        res = requests.put(f"{STRAVA_URL}/{STRAVA_SUFFIX_ACTIVITY}/{activity_id}", headers=self._build_header(), data=data)
+        res = requests.put(f"{STRAVA_URL}/{STRAVA_SUFFIX_ACTIVITY}/{activity_id}", timeout=20, headers=self._build_header(), data=data)
         return res.json() if res.status_code in [200, 201] else None

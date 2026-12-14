@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Strava Helper</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="logo" viewBox="0 0 42 36">
+        <path
+          fill="#ff591d"
+          d="M0 33 18 2h7L7 33zm12 0L26 9l15 24h-9l-6-10-6 10z"
+        />
+      </symbol>
+    </svg>
+    <section id="login" hidden>
+      <form class="panel">
+        <svg class="logo"><use href="#logo" /></svg>
+        <h1>Strava Helper</h1>
+        <p>Connecte-toi pour gérer tes activités.</p>
+        <label
+          >Mot de passe<input
+            type="password"
+            id="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <p class="error" role="alert"></p>
+        <button class="primary">Se connecter</button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <header>
+        <div class="wrap flex">
+          <strong class="brand"
+            ><svg class="logo"><use href="#logo" /></svg>Strava Helper</strong
+          >
+          <nav>
+            <button data-page="home">Activités</button
+            ><button data-page="gear">Équipements</button
+            ><button data-page="plan">Plan marathon</button>
+          </nav>
+          <button
+            id="logout"
+            title="Déconnexion"
+            aria-label="Déconnexion"
+            data-icon="logout"
+          ></button>
+        </div>
+      </header>
+      <main class="wrap">
+        <p id="demo" hidden>
+          Mode démo · Données fictives, aucune modification sur Strava
+        </p>
+        <section id="home">
+          <div class="flex heading">
+            <h1>Vue d’ensemble</h1>
+            <button id="refresh" data-icon="refresh">Actualiser</button>
+          </div>
+          <div id="stats" class="panel"></div>
+          <button class="panel" id="planStrip" hidden></button>
+          <button id="resume" style="margin-top: 16px" hidden>
+            Reprendre la dernière fusion
+          </button>
+          <div id="ideas"></div>
+          <div class="panel" id="journal">
+            <div class="flex filters">
+              <h2>Mes activités <small id="count"></small></h2>
+              <div class="search">
+                <span data-icon="search"></span
+                ><input
+                  id="query"
+                  type="search"
+                  placeholder="Rechercher…"
+                  aria-label="Rechercher une activité"
+                />
+              </div>
+              <select id="sport" aria-label="Sport">
+                <option value="">Tous les sports</option>
+              </select>
+              <select id="limit" aria-label="Historique">
+                <option value="50">50 dernières</option>
+                <option value="100">100 dernières</option>
+                <option value="200">200 dernières</option>
+              </select>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Activité</th>
+                  <th>Date</th>
+                  <th>Distance</th>
+                  <th>Durée</th>
+                  <th>Dénivelé</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+            <p id="empty">Chargement…</p>
+          </div>
+          <aside id="selection" class="flex" hidden>
+            <span id="summary"></span><button id="clear">Effacer</button
+            ><button class="primary" id="merge" data-icon="merge">
+              Préparer la fusion
+            </button>
+          </aside>
+        </section>
+        <section id="gear" hidden>
+          <h1>Équipements</h1>
+          <div id="gearList"></div>
+        </section>
+        <section id="plan" hidden>
+          <div class="flex heading">
+            <h1>Plan marathon</h1>
+            <button id="syncPlan" data-icon="refresh">Actualiser</button>
+          </div>
+          <p id="planStatus" role="status">Chargement du plan…</p>
+          <div id="schedule" hidden>
+            <div id="race" class="panel"></div>
+            <details class="panel" id="paces">
+              <summary>Allures cibles</summary>
+              <div></div>
+            </details>
+            <div class="flex planNav">
+              <select id="phase" aria-label="Phase"></select>
+              <div class="flex">
+                <button id="prev" aria-label="Semaine précédente">←</button
+                ><select id="week" aria-label="Semaine"></select
+                ><button id="next" aria-label="Semaine suivante">→</button>
+              </div>
+              <button id="current">Aujourd’hui</button>
+              <button id="export" data-icon="download">Exporter</button>
+            </div>
+            <div class="panel" id="timeline"></div>
+            <p class="hint">
+              Les rapprochements utilisent le sport et la date locale.
+              Sélectionne une séance pour corriger le lien ou déplacer la séance
+              dans la semaine.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+    <dialog id="modal">
+      <div class="flex">
+        <h2 id="modalTitle"></h2>
+        <button id="close" aria-label="Fermer" data-icon="close"></button>
+      </div>
+      <div id="content"></div>
+      <p role="alert" class="error"></p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
