@@ -7,33 +7,6 @@ const targetPaces = [
   { code: "RECUP", type: "Jog récupération", pace: "~6'30/km" },
 ];
 
-const upperSessions = {
-  A: {
-    label: "Upper A — vendredi",
-    exercises: [
-      "Développé incliné haltères — 3 × 6–10",
-      "Tractions lestées — 3 × 5–8",
-      "Tirage vertical prise neutre — 3 × 8–12",
-      "Développé épaules machine — 2 × 8–12",
-      "Élévations latérales — 2 × 12–20",
-      "Curl poulie — 2 × 10–15",
-      "Extension triceps poulie — 2 × 10–15",
-    ],
-  },
-  B: {
-    label: "Upper B — lundi",
-    exercises: [
-      "Tractions au poids du corps ou tirage vertical — 3 × 6–10",
-      "Développé couché haltères ou machine — 3 × 6–10",
-      "Tirage vertical unilatéral à la poulie haute — 3 × 8–12 par bras",
-      "Pec fly — 2 × 10–15",
-      "Face pull à la corde — 2 × 12–20",
-      "Curl marteau — 2 × 10–15",
-      "Dips — 2 × 6–10",
-    ],
-  },
-};
-
 const trainingStartTimes = {
   Lundi: "18:15",
   Mardi: "12:15",
@@ -59,7 +32,7 @@ function estimateDurationMinutes(duration) {
   }
 
   const minuteMatches = [
-    ...normalized.matchAll(/(\d+)(?:\s*-\s*(\d+))?\s*min/g),
+    ...normalized.matchAll(/(\d+)(?:\s*[-–]\s*(\d+))?\s*min/g),
   ].map((match) =>
     match[2] ? (Number(match[1]) + Number(match[2])) / 2 : Number(match[1]),
   );
@@ -136,20 +109,11 @@ function generateICSContent(events) {
       durationMinutes,
     );
     const uid = `marathon-sub3h-${evt.id}-${startDateTime}@plan.com`;
-    let description =
-      `${evt.detail || ""}${evt.duration ? ` (${evt.duration})` : ""}`.trim();
-    const upperKey = evt.title.match(/Upper ([AB])/);
-    if (upperKey) {
-      const isLight = evt.title.includes("léger");
-      const exercises = upperSessions[upperKey[1]].exercises.map(
-        (exercise, index) =>
-          isLight
-            ? exercise.replace(/— \d ×/, `— ${index < 3 ? 2 : 1} ×`)
-            : exercise,
-      );
-      description += `\n${exercises.join("\n")}`;
-      description += "\n1–3 répétitions en réserve ; pas d’échec.";
-    }
+    const description = evt.detail
+      ? [evt.detail, evt.duration && `(${evt.duration})`]
+          .filter(Boolean)
+          .join(" ")
+      : "";
 
     ics.push("BEGIN:VEVENT");
     ics.push(`UID:${uid}`);
@@ -162,7 +126,7 @@ function generateICSContent(events) {
     ics.push(`DTSTART;TZID=Europe/Paris:${startDateTime}`);
     ics.push(`DTEND;TZID=Europe/Paris:${endDateTime}`);
     ics.push(`SUMMARY:${escapeICSValue(`${evt.title}`)}`);
-    ics.push(`DESCRIPTION:${escapeICSValue(description)}`);
+    if (description) ics.push(`DESCRIPTION:${escapeICSValue(description)}`);
     ics.push("STATUS:CONFIRMED");
     ics.push("END:VEVENT");
   });
@@ -184,7 +148,6 @@ function downloadICSFile(filename, content) {
 
 export {
   targetPaces,
-  upperSessions,
   estimateDurationMinutes,
   downloadICSFile,
   generateICSContent,

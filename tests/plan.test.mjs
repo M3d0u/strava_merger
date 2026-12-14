@@ -92,3 +92,16 @@ test("weather preserves notes and avoids duplicates", () => {
   assert.equal(addWeather(notes + weather, "🌦️ 14°C, pluie"), notes + weather);
   assert.equal(addWeather(notes, ""), notes);
 });
+
+test("strength sessions keep only Upper A or B in the plan, name and export", () => {
+  const strength = days.filter((day) => discipline(day) === "WeightTraining");
+  assert.equal(strength.length, 50);
+  for (const day of strength) {
+    assert.match(day.title, /^🏋️‍♀️ Upper [AB]$/u);
+    assert.equal(day.detail, "");
+    assert.equal(plannedName(day, { name: "Musculation" }), day.title);
+  }
+  const calendar = generateICSContent(strength);
+  assert.equal(calendar.match(/BEGIN:VEVENT/g).length, strength.length);
+  assert.doesNotMatch(calendar, /DESCRIPTION:|renfo|léger|exercices/i);
+});

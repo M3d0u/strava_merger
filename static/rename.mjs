@@ -34,6 +34,7 @@ export function plannedName(day, activity) {
   const prefix = emojis(activity.name) || (run ? "🏃‍♂️" : "🏋️‍♀️");
   const week = day.id.split("-")[0].toUpperCase();
   const raw = day.title.replace(/^(🏃|🏋️‍♀️) /u, "");
+  if (!run) return prefix + " " + raw;
   const session = labels[raw] || raw.replace(/^AS42/, "Allure marathon");
   const reps = day.detail.match(/(\d+)x([\d.]+)(km|m)\b/);
   const tempo = day.detail.match(/(\d+) min continu/);

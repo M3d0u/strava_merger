@@ -1,6 +1,5 @@
 import {
   targetPaces,
-  upperSessions,
   downloadICSFile,
   generateICSContent,
   estimateDurationMinutes,
@@ -265,9 +264,7 @@ export function createPlan({
     const nearby = activities
       .filter((x) => compatible(day, x) && Math.abs(dayGap(day, x)) <= 3)
       .sort((a, b) => Math.abs(dayGap(day, a)) - Math.abs(dayGap(day, b)));
-    const upper = day.title.match(/Upper ([AB])/);
     content.innerHTML = `<p>${day.day_name} ${date(day)} · ${esc(day.duration)}<br>${esc(day.detail)}</p>
- ${upper ? `<details><summary>Exercices</summary>${upperSessions[upper[1]].exercises.map((s, i) => `<p>${esc(day.title.includes("léger") ? s.replace(/— \d ×/, `— ${i < 3 ? 2 : 1} ×`) : s)}</p>`).join("")}</details>` : ""}
  ${
    kind
      ? `<p>${a ? `<b>${esc(a.name)}</b><br>${actual(a)} · ${difference(day, a)} ${!isDemo ? `<a href="https://www.strava.com/activities/${a.id}" target="_blank" rel="noopener">Strava ↗</a>` : ""}` : status(day)}</p>
