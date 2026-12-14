@@ -39,7 +39,9 @@ login_failures: list[float] = []
 def protect() -> None:
     if request.method == "POST" and (not request.is_json or request.headers.get("X-Helper") != "1"):
         abort(403)
-    if request.endpoint not in {"index", "static", "login", "status", "health"} and not (session.get("authenticated") or app.config["DEMO"]):
+    if request.endpoint not in {"index", "static", "favicon", "login", "status", "health"} and not (
+        session.get("authenticated") or app.config["DEMO"]
+    ):
         abort(401)
 
 
@@ -72,6 +74,11 @@ def health() -> Response:
     required = ("APP_PASSWORD", "STRAVA_CLIENT_ID", "STRAVA_CLIENT_SECRET", "STRAVA_REFRESH_TOKEN")
     ready = app.config["DEMO"] or all(setting(key) for key in required)
     return Response(status=200 if ready else 503)
+
+
+@app.get("/favicon.ico")
+def favicon() -> Response:
+    return app.send_static_file("favicon.ico")
 
 
 @app.get("/")
