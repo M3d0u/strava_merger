@@ -8,6 +8,7 @@ const paths = {
   close: "M6 6l12 12M6 18 18 6",
   merge: "M5 20v-3c0-5 7-3 7-9V3m-4 4 4-4 4 4M19 20v-3c0-4-3-3-4-5",
   edit: "M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z",
+  external: "M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5",
   download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
   Ride: "M9 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0M23 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0M13 18v-5l-4-3 4-4 3 3h4M16 3a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
   Run: "M17 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0M5 10l3-3 5 1 3 4h4M13 8l-3 6 5 2 2 6M9 17l-2 3H2",
@@ -308,10 +309,20 @@ async function merge(ids, commute = false, previous = null) {
       ids.map(byId).sort((a, b) => a.start.localeCompare(b.start));
     remember(token);
     if (current !== revision) return;
-    content.innerHTML = `<p>${sportName(sport)} · ${km(sum(list, "meters"))} · ${duration(sum(list, "seconds"))} en mouvement</p>
- ${list.map((a) => `<div class="flex"><span>${esc(a.name)} · ${localDate(a)}</span><a href="${download(token, a.id)}">GPX</a>${demo ? "" : `<a target="_blank" rel="noopener" href="https://www.strava.com/activities/${a.id}">Strava ↗</a>`}</div>`).join("")}
- <p><a href="${download(token, 0)}">Télécharger le GPX fusionné ↓</a></p>
- <p>Strava peut refuser les doublons. Sauvegarde tes traces avant toute suppression manuelle. L’application ne supprime rien. Les GPX ne conservent pas les photos ni les commentaires.</p>
+    const rows = list.map((a) => `
+      <li>
+        <div><strong>${esc(a.name)}</strong><small>${localDate(a)} · ${km(a.meters)}</small></div>
+        <div class="trace-actions">
+          <a href="${download(token, a.id)}" aria-label="Télécharger le GPX de ${esc(a.name)}">${icon("download")} GPX</a>
+          ${demo ? "" : `<a target="_blank" rel="noopener" href="https://www.strava.com/activities/${a.id}" aria-label="Ouvrir ${esc(a.name)} sur Strava">Strava ${icon("external")}</a>`}
+        </div>
+      </li>`).join("");
+    content.innerHTML = `<section class="merge-preview">
+      <p>${sportName(sport)} · ${km(sum(list, "meters"))} · ${duration(sum(list, "seconds"))} en mouvement</p>
+      <ul>${rows}</ul>
+      <a href="${download(token, 0)}">${icon("download")} Télécharger le GPX fusionné</a>
+      <p>Strava peut refuser les doublons. Sauvegarde tes traces avant toute suppression manuelle. L’application ne supprime rien. Les GPX ne conservent pas les photos ni les commentaires.</p>
+    </section>
  <form><label>Nom de la fusion<input id="name" required></label>
  <p>${demo ? "Envoi désactivé en démo." : "La fusion inclura la météo disponible. Une demande de masquage du fil sera envoyée après création."}</p>
  <button class="primary" ${demo ? "disabled" : ""}>Confirmer l’envoi sur Strava</button></form>`;
