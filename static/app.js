@@ -1,4 +1,4 @@
-import { plannedName, hasWeather, addWeather } from "./rename.mjs";
+import { plannedName, addWeather } from "./rename.mjs";
 import { createPlan } from "./plan.mjs";
 const $ = (s) => document.querySelector(s);
 const paths = {
@@ -213,11 +213,13 @@ async function edit(a) {
     return;
   }
   const day = plan.owner(a.id);
-  const proposed = plannedName(day, a);
+  const title = plannedName(day, a);
+  const proposed = day && title;
+  const suggestion = title || a.suggestion || (a.prefix && a.prefix + " " + a.name);
   if (current !== revision) return;
   content.innerHTML = `<form><p>${localDate(a)} · ${km(a.meters)} · ${duration(a.seconds)}</p>
  <label>Nom<input id="name" required></label>
- ${proposed ? `<div id="planName"><b>Suggestion du plan marathon</b><p></p><button type="button" id="applyName">Utiliser ce nom</button></div>` : a.suggestion || a.prefix ? '<button type="button" id="suggest"></button>' : ""}
+ ${proposed ? `<div id="planName"><b>Suggestion du plan marathon</b><p></p><button type="button" id="applyName">Utiliser ce nom</button></div>` : suggestion ? '<button type="button" id="suggest"></button>' : ""}
  <label>Description<textarea id="description"></textarea></label>
  <div class="flex"><button type="button" id="weather">Ajouter la météo</button><button type="button" id="gpx">Télécharger le GPX</button></div>
  <p id="weatherStatus" role="status"></p><button id="saveActivity" class="primary">${demo ? "Simuler la modification" : "Enregistrer sur Strava"}</button></form>`;
@@ -226,28 +228,18 @@ async function edit(a) {
   name.value = a.name;
   desc.value = detail.description;
   if ($("#suggest")) {
-    const suggestion = a.suggestion || a.prefix + " " + a.name;
     $("#suggest").textContent = "Suggestion · " + suggestion;
     $("#suggest").onclick = () => (name.value = suggestion);
   }
   const weatherButton = $("#weather"),
     save = $("#saveActivity"),
     status = $("#weatherStatus");
-  function checkWeather() {
-    weatherButton.disabled = hasWeather(desc.value);
-    weatherButton.textContent = weatherButton.disabled
-      ? "Météo incluse"
-      : "Ajouter la météo";
-  }
   desc.oninput = () => {
-    if (save.disabled) return;
-    checkWeather();
     status.textContent = "";
   };
-  checkWeather();
   async function includeWeather() {
-    if (save.disabled || hasWeather(desc.value)) return;
-    save.disabled = weatherButton.disabled = true;
+    if (save.disabled) return;
+    desc.readOnly = save.disabled = weatherButton.disabled = true;
     status.textContent = "Recherche de la météo au départ…";
     try {
       const data = await api("weather/" + a.id);
@@ -258,15 +250,14 @@ async function edit(a) {
     } catch (error) {
       status.textContent = error.message + " Tu peux enregistrer le nom seul.";
     } finally {
-      save.disabled = false;
-      checkWeather();
+      desc.readOnly = save.disabled = weatherButton.disabled = false;
     }
   }
   weatherButton.onclick = includeWeather;
   if (proposed) {
     $("#planName p").textContent = proposed;
     const apply = $("#applyName");
-    const withWeather = !day.title.includes("Upper") && !hasWeather(desc.value);
+    const withWeather = !day.title.includes("Upper");
     apply.textContent = withWeather
       ? "Utiliser ce nom et ajouter la météo"
       : "Utiliser ce nom";

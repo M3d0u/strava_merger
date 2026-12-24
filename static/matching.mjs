@@ -4,15 +4,15 @@ export function discipline(day) {
   if (day.title.startsWith("Repos")) return null;
   return day.title.includes("Upper") ? "WeightTraining" : "Run";
 }
+export function isRun(a) {
+  return [a.type, a.sport].some((s) =>
+    ["Run", "TrailRun", "VirtualRun"].includes(s),
+  );
+}
 export function compatible(day, a) {
   const kind = discipline(day);
   if (!kind) return false;
-  return (
-    a.type === kind ||
-    a.sport === kind ||
-    (kind === "Run" &&
-      [a.type, a.sport].some((s) => ["TrailRun", "VirtualRun"].includes(s)))
-  );
+  return kind === "Run" ? isRun(a) : a.type === kind || a.sport === kind;
 }
 export function targetKm(day) {
   if (day.title.includes("MARATHON")) return 42.195;

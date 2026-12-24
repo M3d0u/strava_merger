@@ -66,30 +66,25 @@ test("all 29 weeks export without rest days", () => {
 });
 
 import { plannedName, addWeather } from "../static/rename.mjs";
-test("plan names use the actual distance and preserve complex emoji", () => {
+test("running suggestions only include the runner and session name", () => {
   const a = { ...run, name: "🏃🏽‍♀️ Footing 🔥" };
-  assert.equal(
-    plannedName(ef, a),
-    "🏃🏽‍♀️🔥 S14 · Endurance fondamentale · 9,8 km",
-  );
+  assert.equal(plannedName(ef, a), "🏃‍♂️ Endurance fondamentale");
   const frac = days.find((d) => d.title.includes("FRAC"));
-  assert.equal(
-    plannedName(frac, { ...run, meters: 8240 }),
-    "🏃‍♂️ S2 · Fractionné 6 × 400 m · 8,24 km",
-  );
-  assert.equal(plannedName(null, run), "");
-  assert.equal(plannedName(days[0], run), "");
-  assert.equal(
-    plannedName(ef, { ...a, name: plannedName(ef, a) }),
-    plannedName(ef, a),
-  );
+  assert.equal(plannedName(frac, run), "🏃‍♂️ Fractionné");
+  for (const day of days.filter((d) => discipline(d) === "Run")) {
+    assert.doesNotMatch(plannedName(day, run), /\bS\d+|km|×/i);
+  }
+  for (const type of ["Run", "TrailRun", "VirtualRun"])
+    assert.equal(plannedName(null, { ...a, type }), "🏃‍♂️");
+  assert.equal(plannedName(days[0], run), "🏃‍♂️");
+  assert.equal(plannedName(null, { type: "Ride" }), "");
 });
-test("weather preserves notes and avoids duplicates", () => {
+test("weather replaces notes and previous weather only when available", () => {
   const notes = "Belle sortie !\n",
     weather = "☀️ 13°C, ciel dégagé";
-  assert.equal(addWeather(notes, weather), notes + weather);
-  assert.equal(addWeather(notes + weather, weather), notes + weather);
-  assert.equal(addWeather(notes + weather, "🌦️ 14°C, pluie"), notes + weather);
+  assert.equal(addWeather(notes, weather), weather);
+  assert.equal(addWeather(notes + weather, weather), weather);
+  assert.equal(addWeather(notes + weather, "🌦️ 14°C, pluie"), "🌦️ 14°C, pluie");
   assert.equal(addWeather(notes, ""), notes);
 });
 
@@ -101,6 +96,9 @@ test("strength sessions keep only Upper A or B in the plan, name and export", ()
     assert.equal(day.detail, "");
     assert.equal(plannedName(day, { name: "Musculation" }), day.title);
   }
+  const upperA = strength.find((day) => day.title.endsWith("A"));
+  const suggestion = "🏋️‍♀️ Upper B";
+  assert.equal(plannedName(upperA, { suggestion }), suggestion);
   const calendar = generateICSContent(strength);
   assert.equal(calendar.match(/BEGIN:VEVENT/g).length, strength.length);
   assert.doesNotMatch(calendar, /DESCRIPTION:|renfo|léger|exercices/i);

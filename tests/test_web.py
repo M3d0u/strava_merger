@@ -77,6 +77,16 @@ class WebTests(unittest.TestCase):
             self.assertEqual(fetch.call_args.kwargs["page"], 2)
             self.assertLess(fetch.call_args.kwargs["after"], fetch.call_args.kwargs["before"])
 
+    def test_plan_history_includes_alternating_strength_suggestion(self) -> None:
+        self.login()
+        sessions = [
+            {"id": 2, "type": "WeightTraining", "name": "Musculation", "start_date": "2026-12-18T10:00:00Z"},
+            {"id": 1, "type": "WeightTraining", "name": "🏋️‍♀️ Upper A", "start_date": "2026-12-14T10:00:00Z"},
+        ]
+        with patch.object(self.client, "fetch_activities", return_value=sessions):
+            items = self.http.get("/api/plan-history").get_json()["items"]
+        self.assertEqual(items[0]["suggestion"], "🏋️‍♀️ Upper B")
+
     def test_health_and_login_throttling(self) -> None:
         self.addCleanup(main.login_failures.clear)
         self.assertEqual(self.http.get("/healthz").status_code, 200)

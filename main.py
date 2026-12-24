@@ -112,7 +112,9 @@ def plan_history() -> dict[str, Any]:
             if {activity.activity_type, activity.sport_type} & {"Run", "TrailRun", "VirtualRun", "WeightTraining"}:
                 found[activity.id] = activity
         if len(batch) < 200:
-            return {"items": activity_rows(list(found.values()), {})}
+            items = list(found.values())
+            suggestions = {a.id: name for a, name in StravaActivity.detect_WeightTraining(items)}
+            return {"items": activity_rows(items, suggestions)}
     raise ValueError("Historique trop volumineux pour une synchronisation complète.")
 
 
